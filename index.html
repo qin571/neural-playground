@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Neural Playground — 浏览器里从零训练一个神经网络</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #12161f;
+    --border: #1e2532;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --red: #ff6b6b;
+    --blue: #4dabf7;
+    --accent: #7dd3fc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px 18px 80px;
+  }
+  header {
+    margin-bottom: 28px;
+  }
+  h1 {
+    font-size: 26px;
+    margin: 0 0 8px;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+  .lead {
+    color: var(--muted);
+    font-size: 15px;
+    margin: 0 0 14px;
+    max-width: 720px;
+  }
+  .badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .badge {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+  }
+  .badge b { color: var(--accent); font-weight: 600; }
+
+  .demo {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .canvas-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    flex: 1 1 500px;
+  }
+  canvas#main {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: crosshair;
+  }
+  .sidebar {
+    width: 290px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .card h2 {
+    font-size: 14px;
+    margin: 0 0 10px;
+    font-weight: 650;
+  }
+  label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--accent);
+    margin-bottom: 12px;
+  }
+  select, button {
+    width: 100%;
+    background: #1a1f2b;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  select:hover, button:hover { border-color: #2d3648; }
+  button.primary {
+    background: rgba(125, 211, 252, 0.14);
+    border-color: rgba(125, 211, 252, 0.45);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .stats b { color: var(--text); }
+  .legend {
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  .dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 5px;
+  }
+  .dot.red { background: var(--red); }
+  .dot.blue { background: var(--blue); }
+
+  .readme {
+    margin-top: 40px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .readme h2 {
+    font-size: 19px;
+    margin: 0 0 12px;
+  }
+  .readme h3 {
+    font-size: 15px;
+    margin: 22px 0 8px;
+    color: var(--accent);
+  }
+  .readme p, .readme li {
+    font-size: 14px;
+    color: #b1bac4;
+  }
+  .readme code {
+    background: #1a1f2b;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #e6edf3;
+  }
+  .readme ul { padding-left: 20px; }
+  .readme table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .readme th, .readme td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+    color: #b1bac4;
+  }
+  .readme th { color: var(--text); background: #161b26; }
+
+  @media (max-width: 820px) {
+    .demo { flex-direction: column; }
+    .sidebar { width: 100%; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="badges">
+      <span class="badge">zero dependency</span>
+      <span class="badge">pure JavaScript</span>
+      <span class="badge">live backprop</span>
+      <span class="badge">MIT License</span>
+    </div>
+    <h1>Neural Playground</h1>
+    <p class="lead">
+      在浏览器里从零训练一个神经网络 —— 零依赖、手写反向传播、实时可视化决策边界。
+      点击画布添加数据点，网络立刻开始学习。
+    </p>
+  </header>
+
+  <section class="demo">
+    <div class="canvas-wrap">
+      <canvas id="main" width="560" height="420"></canvas>
+    </div>
+
+    <div class="sidebar">
+      <div class="card">
+        <h2>图例</h2>
+        <div class="legend">
+          <span><span class="dot red"></span>类别 A（左键添加）</span>
+          <span><span class="dot blue"></span>类别 B（右键添加）</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>超参数</h2>
+        <label>隐藏层神经元 <span id="hVal">8</
+        span></label>
+        <input type="range" id="hidden" min="1" max="24" value="8" />
+
+        <label>学习率 <span id="lrVal">0.08</span></label>
+        <input type="range" id="lr" min="0.005" max="0.5" step="0.005" value="0.08" />
+
+        <label>激活函数</label>
+        <select id="act">
+          <option value="tanh">Tanh</option>
+          <option value="relu">ReLU</option>
+          <option value="sigmoid">Sigmoid</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <h2>数据</h2>
+        <label>数据分布</label>
+        <select id="dist">
+          <option value="xor">XOR</option>
+          <option value="circle">同心圆</option>
+          <option value="spiral">螺旋</option>
+        </select>
+        <button id="reset" class="primary" style="margin-top:8px;">重置数据</button>
+        <button id="clear" style="margin-top:8px;">清空画布</button>
+      </div>
+
+      <div class="card">
+        <h2>训练状态</h2>
+        <div class="stats">
+          <span>损失 <b id="loss">—</b></span>
+          <span>准确率 <b id="acc">—</b></span>
+        </div>
+        <div class="stats">
+          <span>迭代 <b id="iter">0</b></span>
+          <span>样本 <b id="count">0</b></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="readme">
+    <h2>README</h2>
+    <p>一个单文件、零依赖的交互式神经网络演示。没有 TensorFlow.js，没有 PyTorch，没有 WebAssembly —— 只有手写的前向传播、反向传播和梯度下降。</p>
+
+    <h3>技术亮点</h3>
+    <ul>
+      <li><b>纯手写 MLP</b>：2 → hidden → 1 的全连接网络，Sigmoid 输出</li>
+      <li><b>手写反向传播</b>：链式法则逐层求导，SGD 更新</li>
+      <li><b>实时决策边界</b>：低分辨率网格每帧前向推理，渲染分类概率</li>
+      <li><b>零构建</b>：单个 HTML 文件，无 npm、无打包、无依赖</li>
+    </ul>
+
+    <h3>操作说明</h3>
+    <table>
+      <tr><th>操作</th><th>效果</th></tr>
+      <tr><td>左键 / 单指点击画布</td><td>添加类别 A 数据点</td></tr>
+      <tr><td>右键 / 长按画布</td><td>添加类别 B 数据点</td></tr>
+      <tr><td>滑块</td><td>调整隐藏层神经元数 / 学习率</td></tr>
+      <tr><td>下拉框</td><td>切换激活函数 / 数据集</td></tr>
+      <tr><td>重置数据</td><td>重新生成当前分布</td></tr>
+      <tr><td>清空画布</td><td>删除所有数据点</td></tr>
+    </table>
+
+    <h3>本地运行</h3>
+    <p>直接用浏览器打开本页面即可，无需任何构建步骤。</p>
+  </section>
+
+</div>
+
+<script>
+/* ============================================================
+   Neural Playground
+   手写 MLP + 反向传播 + 实时决策边界渲染
+   ============================================================ */
+
+const canvas = document.getElementById('main');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+let data = [];
+
+function generateData(type) {
+  data = [];
+  if (type === 'xor') {
+    for (let i = 0; i < 120; i++) {
+      const x = Math.random() * 2 - 1;
+      const y = Math.random() * 2 - 1;
+      const label = (x * y > 0) ? 1 : 0;
+      data.push({ x, y, label });
+    }
+  } else if (type === 'circle') {
+    for (let i = 0; i < 120; i++) {
+      const r = Math.random() * 0.9;
+      const angle = Math.random() * Math.PI * 2;
+      const x = r * Math.cos(angle);
+      const y = r * Math.sin(angle);
+      const label = r < 0.45 ? 0 : 1;
+      data.push({ x, y, label });
+    }
+  } else if (type === 'spiral') {
+    for (let i = 0; i < 120; i++) {
+      const t = i / 120 * 3 * Math.PI;
+      const r = t / (3 * Math.PI);
+      const x1 = r * Math.cos(t), y1 = r * Math.sin(t);
+      const x2 = r * Math.cos(t + Math.PI), y2 = r * Math.sin(t + Math.PI);
+      data.push({ x: x1, y: y1, label: 0 });
+      data.push({ x: x2, y: y2, label: 1 });
+    }
+  }
+}
+
+class NeuralNet {
+  constructor(hiddenSize, act) {
+    this.act = act;
+    this.lr = 0.08;
+    this.W1 = new Float32Array(hiddenSize * 2);
+    this.b1 = new Float32Array(hiddenSize);
+    this.W2 = new Float32Array(hiddenSize);
+    this.b2 = new Float32Array(1);
+    this.hiddenSize = hiddenSize;
+    this.init();
+  }
+
+  init() {
+    const h = this.hiddenSize;
+    for (let i = 0; i < h * 2; i++) this.W1[i] = (Math.random() * 2 - 1) * 0.8;
+    for (let i = 0; i < h; i++) this.b1[i] = (Math.random() * 2 - 1) * 0.2;
+    for (let i = 0; i < h; i++) this.W2[i] = (Math.random() * 2 - 1) * 0.8;
+    this.b2[0] = 0;
+  }
+
+  activate(x) {
+    if (this.act === 'tanh') return Math.tanh(x);
+    if (this.act === 'relu') return Math.max(0, x);
+    return 1 / (1 + Math.exp(-x));
+  }
+
+  activateDeriv(x) {
+    if (this.act === 'tanh') {
+      const t = Math.tanh(x);
+      return 1 - t * t;
+    }
+    if (this.act === 'relu') return x > 0 ? 1 : 0;
+    const s = 1 / (1 + Math.exp(-x));
+    return s * (1 - s);
+  }
+
+  forward(x, y) {
+    const h = this.hiddenSize;
+    const z1 = new Float32Array(h);
+    const a1 = new Float32Array(h);
+
+    for (let i = 0; i < h; i++) {
+      z1[i] = this.W1[i * 2] * x + this.W1[i * 2 + 1] * y + this.b1[i];
+      a1[i] = this.activate(z1[i]);
+    }
+
+    let z2 = this.b2[0];
+    for (let i = 0; i < h; i++) z2 += this.W2[i] * a1[i];
+    const out = 1 / (1 + Math.exp(-z2));
+
+    return { z1, a1, z2, out };
+  }
+
+  train(x, y, label) {
+    const h = this.hiddenSize;
+    const { z1, a1, out } = this.forward(x, y);
+
+    const dOut = (out - label) * out * (1 - out);
+
+    const dW2 = new Float32Array(h);
+    for (let i = 0; i < h; i++) dW2[i] = dOut * a1[i];
+    const db2 = dOut;
+
+    const dA1 = new Float32Array(h);
+    for (let i = 0; i < h; i++) dA1[i] = dOut * this.W2[i];
+
+    const lr = this.lr;
+    for (let i = 0; i < h; i++) this.W2[i] -= lr * dW2[i];
+    this.b2[0] -= lr * db2;
+
+    for (let i = 0; i < h; i++) {
+      const dZ1 = dA1[i] * this.activateDeriv(z1[i]);
+      this.b1[i] -= lr * dZ1;
+      this.W1[i * 2] -= lr * dZ1 * x;
+      this.W1[i * 2 + 1] -= lr * dZ1 * y;
+    }
+  }
+}
+
+let net = new NeuralNet(8, 'tanh');
+let iteration = 0;
+let lossHistory = [];
+let running = true;
+
+function toCanvas(x, y) {
+  return {
+    cx: (x + 1) * 0.5 * W,
+    cy: (1 - (y + 1) * 0.5) * H
+  };
+}
+
+function render() {
+  const gridSize = 56;
+  const cellW = W / gridSize;
+  const cellH = H / gridSize;
+
+  for (let gy = 0; gy < gridSize; gy++) {
+    for (let gx = 0; gx < gridSize; gx++) {
+      const x = (gx + 0.5) / gridSize * 2 - 1;
+      const y = 1 - (gy + 0.5) / gridSize * 2;
+      const { out } = net.forward(x, y);
+      const r = Math.round(255 * out + 77 * (1 - out));
+      const g = Math.round(255 * out + 125 * (1 - out));
+      const b = Math.round(255 * out + 252 * (1 - out));
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(gx * cellW, gy * cellH, cellW + 1, cellH + 1);
+    }
+  }
+
+  for (const d of data) {
+    const { cx, cy } = toCanvas(d.x, d.y);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    ctx.fillStyle = d.label === 0 ? '#ff6b6b' : '#4dabf7';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  if (lossHistory.length > 1) {
+    const w = 120, h = 50;
+    const ox = W - w - 12, oy = 12;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(ox, oy, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.strokeRect(ox, oy, w, h);
+
+    const maxLoss = Math.max(...lossHistory, 0.01);
+    ctx.beginPath();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < lossHistory.length; i++) {
+      const px = ox + (i / (lossHistory.length - 1)) * w;
+      const py = oy + h - (lossHistory[i] / maxLoss) * h;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+}
+
+function step() {
+  if (!running || data.length === 0) return;
+
+  const sample = data[Math.floor(Math.random() * data.length)];
+  net.train(sample.x, sample.y, sample.label);
+  iteration++;
+
+  if (iteration % 20 === 0) {
+    let loss = 0, correct = 0;
+    for (const d of data) {
+      const { out } = net.forward(d.x, d.y);
+      loss += (out - d.label) ** 2;
+      if ((out > 0.5 ? 1 : 0) === d.label) correct++;
+    }
+    loss /= data.length;
+    lossHistory.push(loss);
+    if (lossHistory.length > 80) lossHistory.shift();
+
+    document.getElementById('loss').textContent = loss.toFixed(4);
+    document.getElementById('acc').textContent = (correct / data.length * 100).toFixed(1) + '%';
+    document.getElementById('iter').textContent = iteration;
+  }
+
+  document.getElementById('count').textContent = data.length;
+}
+
+function loop() {
+  if (running) step();
+  render();
+  requestAnimationFrame(loop);
+}
+
+const hiddenSlider = document.getElementById('hidden');
+const lrSlider = document.getElementById('lr');
+const actSelect = document.getElementById('act');
+const distSelect = document.getElementById('dist');
+
+hiddenSlider.addEventListener('input', e => {
+  document.getElementById('hVal').textContent = e.target.value;
+  net = new NeuralNet(Number(e.target.value), actSelect.value);
+  net.lr = Number(lrSlider.value);
+  iteration = 0;
+  lossHistory = [];
+});
+
+lrSlider.addEventListener('input', e => {
+  document.getElementById('lrVal').textContent = e.target.value;
+  net.lr = Number(e.target.value);
+});
+
+actSelect.addEventListener('change', e => {
+  net = new NeuralNet(Number(hiddenSlider.value), e.target.value);
+  net.lr = Number(lrSlider.value);
+  iteration = 0;
+  lossHistory = [];
+});
+
+distSelect.addEventListener('change', e => {
+  generateData(e.target.value);
+  net = new NeuralNet(Number(hiddenSlider.value), actSelect.value);
+  net.lr = Number(lrSlider.value);
+  iteration = 0;
+  lossHistory = [];
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  generateData(distSelect.value);
+  net = new NeuralNet(Number(hiddenSlider.value), actSelect.value);
+  net.lr = Number(lrSlider.value);
+  iteration = 0;
+  lossHistory = [];
+});
+
+document.getElementById('clear').addEventListener('click', () => {
+  data = [];
+  iteration = 0;
+  lossHistory = [];
+  document.getElementById('loss').textContent = '—';
+  document.getElementById('acc').textContent = '—';
+  document.getElementById('count').textContent = '0';
+});
+
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  const cx = (e.clientX - rect.left) / rect.width * W;
+  const cy = (e.clientY - rect.top) / rect.height * H;
+  const x = (cx / W) * 2 - 1;
+  const y = 1 - (cy / H) * 2;
+  data.push({ x, y, label: 0 });
+});
+
+canvas
+ .addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const cx = (e.clientX - rect.left) / rect.width * W;
+  const cy = (e.clientY - rect.top) / rect.height * H;
+  const x = (cx / W) * 2 - 1;
+  const y = 1 - (cy / H) * 2;
+  data.push({ x, y, label: 1 });
+});
+
+generateData('xor');
+net = new NeuralNet(8, 'tanh');
+net.lr = 0.08;
+loop();
+</script>
+</body>
+</html>
