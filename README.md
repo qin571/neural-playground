@@ -1,29 +1,27 @@
 # Neural Playground
 
-> 在浏览器里从零训练一个神经网络 —— 零依赖、手写反向传播、实时可视化。
+[![CI](https://github.com/qin571/neural-playground/actions/workflows/ci.yml/badge.svg)](https://github.com/qin571/neural-playground/actions/workflows/ci.yml)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Zero Dependency](https://img.shields.io/badge/dependencies-zero-brightgreen)
+
+> 零依赖神经网络引擎与交互式 MLP 可视化演示。
 
 ## 🔗 在线演示
 
 **https://qin571.github.io/neural-playground/**
 
-点击链接直接体验，无需安装任何东西。
+点击画布添加数据点，网络实时训练并渲染决策边界。
 
-## 这是什么
+## 作为工具库使用
 
-一个单文件、零依赖的交互式神经网络演示。没有 TensorFlow.js，没有 PyTorch，没有 WebAssembly —— 只有手写的前向传播、反向传播和梯度下降。
+```js
+import { NeuralNet, createDataset, evaluate } from './src/mlp.js';
 
-- 点击画布添加数据点，网络立刻开始学习
-- 实时渲染决策边界
-- 可调隐藏层大小、学习率、激活函数
-- 内置 XOR / 同心圆 / 螺旋三种数据集
+const net = new NeuralNet(8, 'tanh', 0.08);
+const data = createDataset('xor');
 
-## 技术亮点
+for (let i = 0; i < 2000; i++) {
+  for (const d of data) net.train(d.x, d.y, d.label);
+}
 
-- 纯手写 MLP：2 → hidden → 1 全连接网络
-- 手写反向传播：链式法则逐层求导，SGD 更新
-- 实时决策边界：每帧前向推理渲染分类概率
-- 零构建：单个 HTML 文件，无依赖
-
-## License
-
-MIT
+console.log(evaluate(net, data));
