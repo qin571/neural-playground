@@ -1,0 +1,22 @@
+{
+  "name": "neural-playground",
+  "version": "1.0.0",
+  "description": "Zero-dependency neural network engine and MLP training library for Node and the browser.",
+  "type": "module",
+  "main": "src/mlp.js",
+  "exports": {
+    ".": "./src/mlp.js"
+  },
+  "scripts": {
+    "test": "node --test mlp.test.js"
+  },
+  "keywords": [
+    "neural-network",
+    "mlp",
+    "backpropagation",
+    "machine-learning",
+    "zero-dependency",
+    "educational"
+  ],
+  "license": "MIT"
+}
